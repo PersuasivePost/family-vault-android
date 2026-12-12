@@ -7,7 +7,7 @@ KEYS=${KEYS:-$HOME/.config/vault-warden/android}   # keystore + password, never 
 OUT=${OUT:-$HOME/Backups/family-vault-apk}
 TOOLS=$(ls -d "${SDK:-$HOME/Android/Sdk}"/build-tools/* | sort -V | tail -1)
 
-run=$(gh run list -R "$REPO" -w family-build.yml -b family -s success -L 1 --json databaseId -q '.[0].databaseId')
+run=$(gh api "repos/$REPO/actions/workflows/family-build.yml/runs?branch=family&status=success&per_page=1" -q '.workflow_runs[0].id // empty')
 [ -n "$run" ] || { echo "No successful build yet"; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
