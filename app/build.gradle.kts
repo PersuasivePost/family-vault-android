@@ -60,7 +60,7 @@ configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = "com.x8bit.bitwarden"
+        applicationId = "com.persuasivepost.familyvault"
         minSdk {
             version = release(libs.versions.minSdk.get().toInt())
         }

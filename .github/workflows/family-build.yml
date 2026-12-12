@@ -1,0 +1,58 @@
+# Builds the UNSIGNED Family Vault APK. Signing happens on the owner's laptop
+# (family/sign.sh), so the signing key is never uploaded anywhere.
+name: Family Vault APK
+
+on:
+  push:
+    branches: [family]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read # Bitwarden's SDK is a public GitHub package, but still needs a token
+
+env:
+  VERSION_NAME: "2026.12.0" # keep equal to the upstream release this branch sits on
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Android Build
+        uses: ./.github/actions/setup-android-build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Rebrand user-visible text
+        run: python3 family/rebrand.py
+
+      - name: Set version
+        run: ./.github/scripts/set-build-version.sh "$((1000 + GITHUB_RUN_NUMBER))" "$VERSION_NAME"
+
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./gradlew --no-daemon :app:assembleFdroidRelease
+
+      - name: Verify native libraries are stripped
+        run: ./.github/scripts/verify-native-libs-stripped.sh app/build/outputs
+
+      - name: Collect APK
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/fdroid/release/*.apk out/family-vault-unsigned.apk
+          (cd out && sha256sum *.apk | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY")
+
+      - name: Upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: family-vault-unsigned
+          path: out/
+          retention-days: 14
+          if-no-files-found: error

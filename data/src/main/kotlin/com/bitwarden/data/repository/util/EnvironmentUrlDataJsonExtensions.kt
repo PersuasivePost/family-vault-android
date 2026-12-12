@@ -21,8 +21,14 @@ fun EnvironmentUrlDataJson.toEnvironmentUrls(): Environment =
     }
 
 /**
+ * The family's own server, used until the user picks another one on the login screen.
+ */
+private val FAMILY_SERVER: EnvironmentUrlDataJson =
+    EnvironmentUrlDataJson(base = "https://home-cloud.tailb8bfd5.ts.net:10000")
+
+/**
  * Converts a nullable [EnvironmentUrlDataJson] to an [Environment], where `null` values default to
- * the US environment.
+ * the family server.
  */
 fun EnvironmentUrlDataJson?.toEnvironmentUrlsOrDefault(): Environment =
-    this?.toEnvironmentUrls() ?: Environment.Prod.Us
+    (this ?: FAMILY_SERVER).toEnvironmentUrls()
